@@ -1,0 +1,246 @@
+{% extends 'base.html' %}
+
+{% block title %}Reviewer Workspace - ClinicalGuard AI{% endblock %}
+{% block header_title %}Clinical Data Reviewer & Query Management Workspace{% endblock %}
+
+{% block content %}
+<!-- Top Filter Bar & Dataset Selector -->
+<div class="card card-custom p-3 mb-4 border-0 shadow-sm">
+    <form method="GET" class="row g-2 align-items-center">
+        <div class="col-md-3">
+            <label class="form-label small text-muted fw-semibold mb-1">Active Dataset</label>
+            <select name="dataset_id" class="form-select form-select-sm" onchange="this.form.submit()">
+                {% for d in datasets %}
+                    <option value="{{ d.id }}" {% if d.id == active_dataset.id %}selected{% endif %}>{{ d.title }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <label class="form-label small text-muted fw-semibold mb-1">Risk Level Filter</label>
+            <select name="risk" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="ALL" {% if selected_risk == 'ALL' %}selected{% endif %}>All Risk Levels</option>
+                <option value="Red" {% if selected_risk == 'Red' %}selected{% endif %}>Critical (Red)</option>
+                <option value="Orange" {% if selected_risk == 'Orange' %}selected{% endif %}>High (Orange)</option>
+                <option value="Yellow" {% if selected_risk == 'Yellow' %}selected{% endif %}>Medium (Yellow)</option>
+                <option value="Green" {% if selected_risk == 'Green' %}selected{% endif %}>Low (Green)</option>
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <label class="form-label small text-muted fw-semibold mb-1">Review Status</label>
+            <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="ALL" {% if selected_status == 'ALL' %}selected{% endif %}>All Statuses</option>
+                <option value="Open" {% if selected_status == 'Open' %}selected{% endif %}>Open Review</option>
+                <option value="Accepted" {% if selected_status == 'Accepted' %}selected{% endif %}>Accepted Anomaly</option>
+                <option value="Rejected" {% if selected_status == 'Rejected' %}selected{% endif %}>Rejected (False Positive)</option>
+                <option value="Resolved" {% if selected_status == 'Resolved' %}selected{% endif %}>Resolved / Corrected</option>
+            </select>
+        </div>
+
+        <div class="col-md-3">
+            <label class="form-label small text-muted fw-semibold mb-1">Search Patient / Keyword</label>
+            <div class="input-group input-group-sm">
+                <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="Search Patient ID, Rule...">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i></button>
+            </div>
+        </div>
+
+        <div class="col-md-2 text-end pt-3">
+            <a href="{% url 'dashboard:rerun' active_dataset.id %}" class="btn btn-outline-warning btn-sm rounded-pill w-100" onclick="return confirm('Re-run Validation & AI Anomaly Detection pipeline?')">
+                <i class="bi bi-arrow-repeat me-1"></i> Re-run Pipeline
+            </a>
+        </div>
+    </form>
+</div>
+
+<!-- Anomaly Reviewer Table -->
+<div class="card card-custom p-4 border-0">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <h6 class="fw-bold text-dark m-0">
+            <i class="bi bi-list-check text-primary me-2"></i>Flagged Anomaly Audit Queue (Showing {{ anomalies|length }} of {{ total_count }})
+        </h6>
+        <div class="d-flex gap-2">
+            <a href="{% url 'reports:export_excel' active_dataset.id %}" class="btn btn-sm btn-outline-success rounded-pill">
+                <i class="bi bi-download me-1"></i> Export Filtered Excel
+            </a>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table id="reviewerTable" class="table table-hover table-custom align-middle">
+            <thead>
+                <tr>
+                    <th>Patient ID</th>
+                    <th>Visit</th>
+                    <th>Site</th>
+                    <th>Issue Category</th>
+                    <th>Rule Code</th>
+                    <th>Original Value</th>
+                    <th>Risk</th>
+                    <th>Level</th>
+                    <th>AI Conf.</th>
+                    <th>Review Status</th>
+                    <th class="text-center">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in anomalies %}
+                <tr id="anomaly-row-{{ a.id }}">
+                    <td class="fw-bold text-primary">{{ a.patient_id }}</td>
+                    <td>{{ a.visit_number }}</td>
+                    <td><small class="text-muted">{{ a.site_id }}</small></td>
+                    <td><span class="badge bg-light text-dark border">{{ a.issue_category }}</span></td>
+                    <td><code>{{ a.rule_triggered }}</code></td>
+                    <td class="text-danger fw-semibold">{{ a.original_value }}</td>
+                    <td class="fw-bold">{{ a.risk_score }}</td>
+                    <td>
+                        {% if a.risk_level == 'Red' %}
+                            <span class="badge bg-danger">Critical</span>
+                        {% elif a.risk_level == 'Orange' %}
+                            <span class="badge bg-orange text-white">High</span>
+                        {% elif a.risk_level == 'Yellow' %}
+                            <span class="badge bg-warning text-dark">Medium</span>
+                        {% else %}
+                            <span class="badge bg-success">Low</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ a.ai_confidence }}%</td>
+                    <td>
+                        <span class="badge status-badge-{{ a.id }} {% if a.reviewer_status == 'Resolved' %}bg-success{% elif a.reviewer_status == 'Accepted' %}bg-warning text-dark{% elif a.reviewer_status == 'Rejected' %}bg-secondary{% else %}bg-primary{% endif %}">
+                            {{ a.reviewer_status }}
+                        </span>
+                    </td>
+                    <td class="text-center">
+                        <button class="btn btn-sm btn-outline-primary rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#reviewModal-{{ a.id }}">
+                            <i class="bi bi-pencil-square me-1"></i> Review
+                        </button>
+                    </td>
+                </tr>
+
+                <!-- Review Action Modal -->
+                <div class="modal fade" id="reviewModal-{{ a.id }}" tabindex="-1">
+                    <div class="modal-dialog modal-dialog-centered modal-lg">
+                        <div class="modal-content border-0 shadow-lg">
+                            <div class="modal-header bg-dark text-white">
+                                <h6 class="modal-title fw-bold">
+                                    <i class="bi bi-shield-exclamation text-warning me-2"></i>Review Anomaly: Patient {{ a.patient_id }} ({{ a.visit_number }})
+                                </h6>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body p-4">
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-6">
+                                        <label class="small text-muted fw-semibold">Issue Category:</label>
+                                        <div class="fw-bold text-dark">{{ a.issue_category }}</div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="small text-muted fw-semibold">Rule Triggered:</label>
+                                        <div><code>{{ a.rule_triggered }}</code></div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="small text-muted fw-semibold">Original Value:</label>
+                                        <div class="text-danger fw-bold fs-5">{{ a.original_value }}</div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="small text-muted fw-semibold">Expected Range:</label>
+                                        <div class="text-success fw-bold">{{ a.expected_range }}</div>
+                                    </div>
+                                </div>
+
+                                <div class="p-3 bg-light rounded-3 mb-3 border border-secondary border-opacity-25">
+                                    <h7 class="fw-bold text-primary small d-block mb-1"><i class="bi bi-robot me-1"></i> Explainable AI (XAI) Diagnosis:</h7>
+                                    <p class="small m-0 text-dark">{{ a.explanation }}</p>
+                                </div>
+
+                                <form id="reviewForm-{{ a.id }}" onsubmit="submitReviewAction(event, {{ a.id }})">
+                                    {% csrf_token %}
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold text-muted">Update Reviewer Status:</label>
+                                        <select name="status" class="form-select fw-semibold" required>
+                                            <option value="Open" {% if a.reviewer_status == 'Open' %}selected{% endif %}>Open / Under Investigation</option>
+                                            <option value="Accepted" {% if a.reviewer_status == 'Accepted' %}selected{% endif %}>Accept Anomaly (Confirm True Positive)</option>
+                                            <option value="Rejected" {% if a.reviewer_status == 'Rejected' %}selected{% endif %}>Reject Anomaly (Flag False Positive)</option>
+                                            <option value="Resolved" {% if a.reviewer_status == 'Resolved' %}selected{% endif %}>Mark Resolved (Source Data Corrected)</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold text-muted">Clinical Data Manager Audit Comment:</label>
+                                        <textarea name="comment" class="form-control" rows="3" placeholder="Enter clinical notes, query references, or resolution justification...">{{ a.reviewer_comment }}</textarea>
+                                    </div>
+
+                                    <div class="d-flex justify-content-end gap-2">
+                                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                                        <button type="submit" class="btn btn-primary px-4 fw-semibold">
+                                            <i class="bi bi-save me-1"></i> Save Review Decision
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <tr>
+                    <td colspan="11" class="text-center text-muted py-4">No records match your selected filter criteria.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function submitReviewAction(event, anomalyId) {
+        event.preventDefault();
+        const form = document.getElementById(`reviewForm-${anomalyId}`);
+        const formData = new FormData(form);
+
+        fetch(`/update-action/${anomalyId}/`, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Close modal
+                const modalEl = document.getElementById(`reviewModal-${anomalyId}`);
+                const modal = bootstrap.Modal.getInstance(modalEl);
+                modal.hide();
+
+                // Update badge in table
+                const badge = document.querySelector(`.status-badge-${anomalyId}`);
+                if (badge) {
+                    badge.textContent = data.new_status;
+                    badge.className = `badge status-badge-${anomalyId} ` + 
+                        (data.new_status === 'Resolved' ? 'bg-success' : 
+                         data.new_status === 'Accepted' ? 'bg-warning text-dark' : 
+                         data.new_status === 'Rejected' ? 'bg-secondary' : 'bg-primary');
+                }
+            } else {
+                alert('Error updating status: ' + data.error);
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            alert('An unexpected error occurred.');
+        });
+    }
+
+    $(document).ready(function() {
+        $('#reviewerTable').DataTable({
+            "paging": true,
+            "pageLength": 25,
+            "ordering": true,
+            "info": true,
+            "searching": false // We use top custom search
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}ClinicalGuard AI - Clinical Trial Data Quality Platform{% endblock %}</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- DataTables CSS -->
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css">
+
+    <style>
+        :root {
+            --cg-primary-dark: #0B192C;
+            --cg-sidebar-bg: #1E3E62;
+            --cg-card-bg: #FFFFFF;
+            --cg-body-bg: #F4F6F9;
+            --cg-accent-blue: #0D6EFD;
+            --cg-accent-teal: #20C997;
+            --cg-text-dark: #212529;
+            --cg-text-muted: #6C757D;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--cg-body-bg);
+            color: var(--cg-text-dark);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Sidebar Styling */
+        .sidebar {
+            width: 260px;
+            background-color: var(--cg-primary-dark);
+            min-height: 100vh;
+            color: #FFFFFF;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-brand {
+            padding: 1.5rem 1.25rem;
+            font-size: 1.25rem;
+            font-weight: 700;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            color: #FFFFFF;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .sidebar-nav {
+            padding: 1rem 0;
+            list-style: none;
+            margin: 0;
+        }
+
+        .sidebar-nav .nav-item {
+            margin: 0.25rem 0.75rem;
+        }
+
+        .sidebar-nav .nav-link {
+            color: rgba(255,255,255,0.75);
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            text-decoration: none;
+        }
+
+        .sidebar-nav .nav-link:hover,
+        .sidebar-nav .nav-link.active {
+            color: #FFFFFF;
+            background-color: var(--cg-sidebar-bg);
+        }
+
+        .sidebar-nav .nav-link i {
+            font-size: 1.15rem;
+        }
+
+        /* Main Content Layout */
+        .main-wrapper {
+            margin-left: 260px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .top-navbar {
+            background-color: #FFFFFF;
+            border-bottom: 1px solid #E9ECEF;
+            padding: 0.85rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 999;
+        }
+
+        .content-body {
+            padding: 2rem;
+            flex: 1;
+        }
+
+        /* Enterprise Cards & Utilities */
+        .card-custom {
+            background-color: #FFFFFF;
+            border: 1px solid #E9ECEF;
+            border-radius: 0.75rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .card-custom:hover {
+            box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+        }
+
+        .kpi-title {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--cg-text-muted);
+            font-weight: 600;
+        }
+
+        .kpi-value {
+            font-size: 1.85rem;
+            font-weight: 700;
+            color: var(--cg-primary-dark);
+            margin-top: 0.25rem;
+        }
+
+        .badge-orange {
+            background-color: #fd7e14;
+            color: #FFFFFF;
+        }
+
+        .table-custom {
+            font-size: 0.875rem;
+        }
+
+        .table-custom th {
+            background-color: #F8F9FA;
+            font-weight: 600;
+            color: #495057;
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    {% if user.is_authenticated %}
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <i class="bi bi-shield-check text-primary fs-3"></i>
+            <span>ClinicalGuard<span class="text-primary">AI</span></span>
+        </div>
+
+        <ul class="sidebar-nav">
+            <li class="nav-item">
+                <a href="{% url 'dashboard:index' %}" class="nav-link {% if request.resolver_match.view_name == 'dashboard:index' %}active{% endif %}">
+                    <i class="bi bi-speedometer2"></i>
+                    <span>Dashboard</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'upload:upload_file' %}" class="nav-link {% if request.resolver_match.view_name == 'upload:upload_file' %}active{% endif %}">
+                    <i class="bi bi-cloud-arrow-up"></i>
+                    <span>Upload Dataset</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'dashboard:reviewer' %}" class="nav-link {% if request.resolver_match.view_name == 'dashboard:reviewer' %}active{% endif %}">
+                    <i class="bi bi-person-workspace"></i>
+                    <span>Reviewer Workspace</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'dashboard:audit_logs' %}" class="nav-link {% if request.resolver_match.view_name == 'dashboard:audit_logs' %}active{% endif %}">
+                    <i class="bi bi-journal-text"></i>
+                    <span>Audit Logs</span>
+                </a>
+            </li>
+        </ul>
+
+        <div class="mt-auto p-3 text-center border-top border-secondary opacity-75">
+            <small class="d-block text-white-50">Clinical Data Quality Engine v2.5</small>
+            <span class="badge bg-success mt-1"><i class="bi bi-check-circle-fill me-1"></i> Production Ready</span>
+        </div>
+    </aside>
+    {% endif %}
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper {% if not user.is_authenticated %}ms-0{% endif %}">
+        {% if user.is_authenticated %}
+        <!-- Top Navbar -->
+        <header class="top-navbar">
+            <div class="d-flex align-items-center gap-3">
+                <h5 class="m-0 font-weight-bold text-dark">{% block header_title %}Clinical Quality Monitoring{% endblock %}</h5>
+            </div>
+
+            <div class="d-flex align-items-center gap-3">
+                <a href="{% url 'upload:load_sample' %}" class="btn btn-outline-primary btn-sm rounded-pill">
+                    <i class="bi bi-lightning-charge-fill me-1"></i> Load Sample Dataset (2k Rows)
+                </a>
+
+                <div class="dropdown">
+                    <button class="btn btn-light dropdown-toggle d-flex align-items-center gap-2 rounded-pill border px-3" type="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-person-circle text-primary fs-5"></i>
+                        <span class="fw-semibold small">{{ user.username }}</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2">
+                        <li><span class="dropdown-item-text text-muted small">Clinical Data Manager</span></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <a class="dropdown-item text-danger d-flex align-items-center gap-2" href="{% url 'accounts:logout' %}">
+                                <i class="bi bi-box-arrow-right"></i> Logout
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </header>
+        {% endif %}
+
+        <!-- Content Body -->
+        <main class="content-body">
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm mb-4" role="alert">
+                        <i class="bi bi-info-circle-fill me-2"></i> {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

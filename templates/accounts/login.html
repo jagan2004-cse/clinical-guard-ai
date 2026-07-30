@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+
+{% block title %}Login - ClinicalGuard AI{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center min-vh-75 py-5">
+    <div class="col-md-5 col-lg-4">
+        <div class="card card-custom p-4 border-0 shadow-lg">
+            <div class="text-center mb-4">
+                <div class="mb-2">
+                    <i class="bi bi-shield-check text-primary display-4"></i>
+                </div>
+                <h4 class="fw-bold text-dark mb-1">ClinicalGuard <span class="text-primary">AI</span></h4>
+                <p class="text-muted small">Enterprise Clinical Trial Data Quality Monitoring</p>
+            </div>
+
+            <form method="POST">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label text-secondary small fw-semibold">Username</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light text-muted"><i class="bi bi-person"></i></span>
+                        <input type="text" name="username" class="form-control" placeholder="Enter username" required autofocus>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label text-secondary small fw-semibold">Password</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light text-muted"><i class="bi bi-lock"></i></span>
+                        <input type="password" name="password" class="form-control" placeholder="Enter password" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold rounded-3 mb-3">
+                    <i class="bi bi-box-arrow-in-right me-1"></i> Sign In to Platform
+                </button>
+
+                <div class="text-center">
+                    <small class="text-muted">Don't have an account? <a href="{% url 'accounts:register' %}" class="text-primary fw-semibold text-decoration-none">Register here</a></small>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

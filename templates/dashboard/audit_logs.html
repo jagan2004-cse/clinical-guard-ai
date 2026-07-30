@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+
+{% block title %}Audit Logs - ClinicalGuard AI{% endblock %}
+{% block header_title %}System Audit Logs & Security History{% endblock %}
+
+{% block content %}
+<div class="card card-custom p-4 border-0 shadow-sm">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <h6 class="fw-bold text-dark m-0"><i class="bi bi-journal-text text-primary me-2"></i>System & Reviewer Audit Trail</h6>
+        <span class="badge bg-secondary">Total Entries: {{ logs|length }}</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover table-custom align-middle">
+            <thead>
+                <tr>
+                    <th>Timestamp (UTC)</th>
+                    <th>User</th>
+                    <th>Action</th>
+                    <th>Audit Details</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in logs %}
+                <tr>
+                    <td class="small text-muted">{{ log.timestamp|date:"Y-m-d H:i:s" }}</td>
+                    <td class="fw-semibold text-primary">
+                        <i class="bi bi-person me-1"></i> {{ log.user.username|default:"System" }}
+                    </td>
+                    <td><span class="badge bg-light text-dark border">{{ log.action }}</span></td>
+                    <td class="small text-dark">{{ log.details }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="text-center text-muted py-3">No audit log records available.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

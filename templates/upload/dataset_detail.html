@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% load upload_extras %}
+
+{% block title %}Dataset Metadata - {{ dataset.title }}{% endblock %}
+{% block header_title %}Dataset Quality Summary & Data Schema{% endblock %}
+
+{% block content %}
+<!-- Metadata Cards Header -->
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h4 class="fw-bold text-dark mb-1">{{ dataset.title }}</h4>
+        <span class="badge bg-primary me-2"><i class="bi bi-file-earmark me-1"></i> {{ dataset.file_format }}</span>
+        <span class="text-muted small">Uploaded: {{ dataset.uploaded_at|date:"Y-m-d H:i" }} | Size: {{ dataset.file_size_kb }} KB</span>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'dashboard:index' %}?dataset_id={{ dataset.id }}" class="btn btn-primary rounded-pill">
+            <i class="bi bi-speedometer2 me-1"></i> Open Dashboard Analytics
+        </a>
+    </div>
+</div>
+
+<!-- Stats Row -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card card-custom p-3 text-center">
+            <span class="kpi-title">Total Records</span>
+            <div class="kpi-value text-primary">{{ dataset.total_records }}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-custom p-3 text-center">
+            <span class="kpi-title">Total Columns</span>
+            <div class="kpi-value text-dark">{{ dataset.total_columns }}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-custom p-3 text-center">
+            <span class="kpi-title">Missing Values %</span>
+            <div class="kpi-value text-warning">{{ dataset.missing_pct }}%</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-custom p-3 text-center">
+            <span class="kpi-title">Duplicate Rows %</span>
+            <div class="kpi-value text-info">{{ dataset.duplicate_pct }}%</div>
+        </div>
+    </div>
+</div>
+
+<!-- Column Data Types Breakdown -->
+<div class="card card-custom p-4 mb-4 border-0">
+    <h6 class="fw-bold text-dark mb-3"><i class="bi bi-list-columns-reverse text-primary me-2"></i>Detected Schema & Field Data Types</h6>
+    <div class="row g-2 mb-3">
+        <div class="col-auto"><span class="badge bg-success-subtle text-success border border-success px-3 py-2">Numeric Columns: {{ dataset.numeric_cols_count }}</span></div>
+        <div class="col-auto"><span class="badge bg-warning-subtle text-warning border border-warning px-3 py-2">Date Columns: {{ dataset.date_cols_count }}</span></div>
+        <div class="col-auto"><span class="badge bg-info-subtle text-info border border-info px-3 py-2">Categorical / Text Columns: {{ dataset.categorical_cols_count }}</span></div>
+    </div>
+
+    <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+        <table class="table table-sm table-hover align-middle">
+            <thead class="table-light sticky-top">
+                <tr>
+                    <th>Column Name</th>
+                    <th>Detected Type</th>
+                    <th>Missing Count</th>
+                    <th>Missing %</th>
+                    <th>Unique Values</th>
+                    <th>Sample Data Values</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for col in columns %}
+                <tr>
+                    <td class="fw-semibold">{{ col.column_name }}</td>
+                    <td>
+                        {% if col.detected_type == 'Numeric' %}
+                            <span class="badge bg-success">Numeric</span>
+                        {% elif col.detected_type == 'Date' %}
+                            <span class="badge bg-warning text-dark">Date</span>
+                        {% else %}
+                            <span class="badge bg-info text-dark">Categorical</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ col.missing_count }}</td>
+                    <td>{{ col.missing_pct }}%</td>
+                    <td>{{ col.unique_count }}</td>
+                    <td class="small text-muted">{{ col.sample_values|join:", " }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 20-Row Data Preview Table -->
+<div class="card card-custom p-4 border-0">
+    <h6 class="fw-bold text-dark mb-3"><i class="bi bi-table text-primary me-2"></i>First 20 Records Preview</h6>
+    <div class="table-responsive" style="max-height: 450px; overflow-y: auto;">
+        <table class="table table-sm table-striped table-bordered align-middle text-nowrap">
+            <thead class="table-dark sticky-top">
+                <tr>
+                    {% for h in preview_headers %}
+                        <th>{{ h }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in preview_rows %}
+                <tr>
+                    {% for h in preview_headers %}
+                        <td>{{ row|get_item:h }}</td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

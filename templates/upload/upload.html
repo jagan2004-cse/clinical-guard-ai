@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+
+{% block title %}Upload Dataset - ClinicalGuard AI{% endblock %}
+{% block header_title %}Clinical Dataset Ingestion Engine{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-7">
+        <div class="card card-custom p-4 border-0 shadow-sm mb-4">
+            <h5 class="fw-bold text-dark mb-1"><i class="bi bi-cloud-arrow-up-fill text-primary me-2"></i>Upload New Clinical Trial Dataset</h5>
+            <p class="text-muted small mb-4">Supports CSV, Excel (.xlsx), and JSON formatted electronic Case Report Form (eCRF) clinical data files.</p>
+
+            <form method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label text-secondary small fw-semibold">Dataset Title / Description</label>
+                    <input type="text" name="title" class="form-control" placeholder="e.g. Protocol 2026 Phase III Safety & Efficacy Batch 1" required>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label text-secondary small fw-semibold">Select Data File (.csv, .xlsx, .json)</label>
+                    <input type="file" name="dataset_file" class="form-control form-control-lg border-2 border-primary" accept=".csv, .xlsx, .xls, .json" required>
+                    <div class="form-text small mt-2">
+                        <i class="bi bi-shield-check text-success me-1"></i> Data will automatically pass through Validation Rule Engine & Isolation Forest AI Anomaly Detector upon upload.
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg w-100 rounded-3 shadow-sm py-2">
+                    <i class="bi bi-play-circle-fill me-2"></i> Start Automated Ingestion & Quality Analysis
+                </button>
+            </form>
+        </div>
+
+        <!-- Sample Dataset Quick Loader Box -->
+        <div class="card card-custom p-4 bg-light border-0 text-center">
+            <h6 class="fw-bold text-dark mb-2"><i class="bi bi-lightning-charge-fill text-warning me-2"></i>Test Drive With Prepackaged Benchmark Dataset</h6>
+            <p class="text-muted small mb-3">Don't have a dataset ready? Load our pre-validated 2,000-record clinical trial dataset embedded with deterministic quality anomalies.</p>
+            <a href="{% url 'upload:load_sample' %}" class="btn btn-outline-primary rounded-pill px-4">
+                <i class="bi bi-box-arrow-in-down me-1"></i> Load Prepackaged 2,000-Row Dataset
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

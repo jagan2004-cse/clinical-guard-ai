@@ -1,0 +1,12 @@
+/* ClinicalGuard AI Custom Styles */
+.bg-orange {
+    background-color: #fd7e14 !important;
+}
+
+.text-orange {
+    color: #fd7e14 !important;
+}
+
+.cursor-pointer {
+    cursor: pointer;
+}

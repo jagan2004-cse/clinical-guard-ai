@@ -1,0 +1,256 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - ClinicalGuard AI{% endblock %}
+{% block header_title %}Executive Analytics & Quality Monitoring{% endblock %}
+
+{% block content %}
+<!-- Dataset Selector & Export Actions Bar -->
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div class="d-flex align-items-center gap-3">
+        <form method="GET" class="d-flex align-items-center gap-2">
+            <label class="form-label mb-0 fw-semibold text-muted small"><i class="bi bi-file-earmark-spreadsheet me-1"></i> Active Dataset:</label>
+            <select name="dataset_id" class="form-select form-select-sm fw-semibold rounded-pill border-secondary shadow-sm" onchange="this.form.submit()">
+                {% for d in datasets %}
+                    <option value="{{ d.id }}" {% if d.id == active_dataset.id %}selected{% endif %}>
+                        {{ d.title }} ({{ d.uploaded_at|date:"M d, H:i" }})
+                    </option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+
+    <div class="d-flex gap-2">
+        <a href="{% url 'reports:export_pdf' active_dataset.id %}" class="btn btn-outline-danger btn-sm rounded-pill">
+            <i class="bi bi-file-earmark-pdf-fill me-1"></i> PDF Report
+        </a>
+        <a href="{% url 'reports:export_excel' active_dataset.id %}" class="btn btn-outline-success btn-sm rounded-pill">
+            <i class="bi bi-file-earmark-excel-fill me-1"></i> Excel (.xlsx)
+        </a>
+        <a href="{% url 'reports:export_csv' active_dataset.id %}" class="btn btn-outline-secondary btn-sm rounded-pill">
+            <i class="bi bi-file-earmark-text-fill me-1"></i> CSV
+        </a>
+        <a href="{% url 'upload:dataset_detail' active_dataset.id %}" class="btn btn-sm btn-primary rounded-pill">
+            <i class="bi bi-info-circle me-1"></i> Dataset Summary
+        </a>
+    </div>
+</div>
+
+<!-- KPI Cards Row 1 -->
+<div class="row g-3 mb-4">
+    <div class="col-md-6 col-lg-3">
+        <div class="card card-custom p-3 border-start border-primary border-4">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <span class="kpi-title">Total Records</span>
+                    <div class="kpi-value">{{ total_records|default:0 }}</div>
+                </div>
+                <div class="bg-light p-3 rounded-circle text-primary fs-3"><i class="bi bi-table"></i></div>
+            </div>
+            <div class="mt-2 small text-muted"><i class="bi bi-columns me-1"></i> {{ total_columns }} Protocol Columns</div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-3">
+        <div class="card card-custom p-3 border-start border-info border-4">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <span class="kpi-title">Missing Values %</span>
+                    <div class="kpi-value">{{ missing_pct }}%</div>
+                </div>
+                <div class="bg-light p-3 rounded-circle text-info fs-3"><i class="bi bi-dash-circle"></i></div>
+            </div>
+            <div class="mt-2 small text-muted"><i class="bi bi-layers me-1"></i> {{ duplicate_pct }}% Duplicate Rows</div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-3">
+        <div class="card card-custom p-3 border-start border-warning border-4">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <span class="kpi-title">Total Flagged Anomalies</span>
+                    <div class="kpi-value">{{ total_anomalies_count }}</div>
+                </div>
+                <div class="bg-light p-3 rounded-circle text-warning fs-3"><i class="bi bi-exclamation-triangle"></i></div>
+            </div>
+            <div class="mt-2 small text-muted"><i class="bi bi-cpu me-1"></i> {{ ai_anomalies_count }} AI Model Outliers</div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-3">
+        <div class="card card-custom p-3 border-start border-danger border-4">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <span class="kpi-title">Avg Risk Score</span>
+                    <div class="kpi-value text-danger">{{ avg_risk_score }}/100</div>
+                </div>
+                <div class="bg-light p-3 rounded-circle text-danger fs-3"><i class="bi bi-speedometer2"></i></div>
+            </div>
+            <div class="mt-2 small text-muted"><i class="bi bi-shield-exclamation me-1"></i> {{ red_count }} Critical Risk Flags</div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+    <!-- Chart 1: Risk Level Distribution -->
+    <div class="col-md-6 col-lg-4">
+        <div class="card card-custom p-4 h-100">
+            <h6 class="fw-bold text-dark mb-3"><i class="bi bi-pie-chart-fill text-primary me-2"></i>Risk Level Distribution</h6>
+            <div class="position-relative" style="height: 250px;">
+                <canvas id="riskChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart 2: Top Anomaly Categories -->
+    <div class="col-md-6 col-lg-4">
+        <div class="card card-custom p-4 h-100">
+            <h6 class="fw-bold text-dark mb-3"><i class="bi bi-bar-chart-line-fill text-primary me-2"></i>Top Flagged Anomaly Categories</h6>
+            <div class="position-relative" style="height: 250px;">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart 3: Reviewer Action Status -->
+    <div class="col-md-12 col-lg-4">
+        <div class="card card-custom p-4 h-100">
+            <h6 class="fw-bold text-dark mb-3"><i class="bi bi-check-all text-primary me-2"></i>Review Workflow Status</h6>
+            <div class="position-relative" style="height: 250px;">
+                <canvas id="statusChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Top High Risk Table Preview -->
+<div class="card card-custom p-4 border-0">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <h6 class="fw-bold text-dark m-0"><i class="bi bi-fire text-danger me-2"></i>Top High Priority Flagged Items</h6>
+        <a href="{% url 'dashboard:reviewer' %}" class="btn btn-outline-primary btn-sm rounded-pill">
+            View All in Reviewer Workspace <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover table-custom align-middle">
+            <thead>
+                <tr>
+                    <th>Patient ID</th>
+                    <th>Visit</th>
+                    <th>Issue Category</th>
+                    <th>Rule Code</th>
+                    <th>Original Value</th>
+                    <th>Risk Score</th>
+                    <th>Risk Level</th>
+                    <th>AI Confidence</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in top_high_risk %}
+                <tr>
+                    <td class="fw-semibold text-primary">{{ a.patient_id }}</td>
+                    <td>{{ a.visit_number }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ a.issue_category }}</span></td>
+                    <td><code>{{ a.rule_triggered }}</code></td>
+                    <td class="text-danger fw-semibold">{{ a.original_value }}</td>
+                    <td class="fw-bold">{{ a.risk_score }}</td>
+                    <td>
+                        {% if a.risk_level == 'Red' %}
+                            <span class="badge bg-danger">Critical (Red)</span>
+                        {% elif a.risk_level == 'Orange' %}
+                            <span class="badge bg-orange text-white">High (Orange)</span>
+                        {% elif a.risk_level == 'Yellow' %}
+                            <span class="badge bg-warning text-dark">Medium (Yellow)</span>
+                        {% else %}
+                            <span class="badge bg-success">Low (Green)</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ a.ai_confidence }}%</td>
+                    <td>
+                        <span class="badge bg-secondary">{{ a.reviewer_status }}</span>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="9" class="text-center text-muted py-3">No high risk anomalies detected in dataset.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Chart 1: Risk Level Distribution (Donut)
+        const riskDist = {{ risk_dist_json|safe }};
+        new Chart(document.getElementById('riskChart'), {
+            type: 'doughnut',
+            data: {
+                labels: riskDist.labels,
+                datasets: [{
+                    data: riskDist.data,
+                    backgroundColor: riskDist.colors,
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+                }
+            }
+        });
+
+        // Chart 2: Categories (Bar)
+        const catLabels = {{ cat_labels_json|safe }};
+        const catData = {{ cat_data_json|safe }};
+        new Chart(document.getElementById('categoryChart'), {
+            type: 'bar',
+            data: {
+                labels: catLabels,
+                datasets: [{
+                    label: 'Flagged Records',
+                    data: catData,
+                    backgroundColor: '#0D6EFD',
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+
+        // Chart 3: Review Status (Pie)
+        const statusDist = {{ status_dist_json|safe }};
+        new Chart(document.getElementById('statusChart'), {
+            type: 'pie',
+            data: {
+                labels: statusDist.labels,
+                datasets: [{
+                    data: statusDist.data,
+                    backgroundColor: statusDist.colors,
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

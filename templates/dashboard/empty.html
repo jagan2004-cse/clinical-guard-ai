@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+
+{% block title %}Welcome - ClinicalGuard AI{% endblock %}
+{% block header_title %}Clinical Quality Dashboard{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-5">
+    <div class="col-md-8 col-lg-6 text-center">
+        <div class="card card-custom p-5 border-0 shadow">
+            <div class="mb-3">
+                <i class="bi bi-cloud-arrow-up-fill text-primary display-1"></i>
+            </div>
+            <h3 class="fw-bold text-dark mb-2">No Active Datasets Found</h3>
+            <p class="text-muted mb-4">
+                To begin clinical quality monitoring, upload your CSV, Excel, or JSON trial dataset, or load our prepackaged 2,000-record clinical trial benchmark dataset instantly.
+            </p>
+
+            <div class="d-flex justify-content-center gap-3">
+                <a href="{% url 'upload:load_sample' %}" class="btn btn-primary btn-lg rounded-pill px-4 shadow-sm">
+                    <i class="bi bi-lightning-charge-fill me-2"></i> Load Sample Dataset (2,000 Rows)
+                </a>
+                <a href="{% url 'upload:upload_file' %}" class="btn btn-outline-secondary btn-lg rounded-pill px-4">
+                    <i class="bi bi-upload me-2"></i> Upload New File
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
